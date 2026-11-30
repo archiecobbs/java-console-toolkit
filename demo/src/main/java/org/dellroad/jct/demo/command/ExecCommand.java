@@ -5,6 +5,7 @@
 
 package org.dellroad.jct.demo.command;
 
+import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -54,9 +55,10 @@ public class ExecCommand extends AbstractSimpleCommand {
         try {
             try {
 
+                // We don't support relaying console input to the sub-process (impossible to interrupt), so just close it
+                this.closeQuietly(process.getOutputStream());
+
                 // Start the I/O threads
-                final Future<?> inputFuture = executorService.submit(
-                  () -> this.transferFrom(session.getInputStream(), process::getOutputStream));
                 final Future<?> outputFuture = executorService.submit(
                   () -> this.transferTo(session.getOutputStream(), process::getInputStream));
                 final Future<?> errorFuture = executorService.submit(
@@ -66,7 +68,7 @@ public class ExecCommand extends AbstractSimpleCommand {
                 final int result = process.waitFor();
 
                 // Wait for pipes to drain
-                for (Future<?> future : List.of(inputFuture, outputFuture, errorFuture)) {
+                for (Future<?> future : List.of(outputFuture, errorFuture)) {
                     try {
                         future.get();
                     } catch (CancellationException | ExecutionException e) {
@@ -88,19 +90,18 @@ public class ExecCommand extends AbstractSimpleCommand {
         }
     }
 
-    // For stdin
-    private void transferFrom(InputStream input, Supplier<OutputStream> supplier) {
-        try (OutputStream output = supplier.get()) {
+    // For stdout and stderr
+    private void transferTo(OutputStream output, Supplier<InputStream> supplier) {
+        try (InputStream input = supplier.get()) {
             input.transferTo(output);
         } catch (IOException e) {
             // ignore
         }
     }
 
-    // For stdout and stderr
-    private void transferTo(OutputStream output, Supplier<InputStream> supplier) {
-        try (InputStream input = supplier.get()) {
-            input.transferTo(output);
+    private void closeQuietly(Closeable stream) {
+        try {
+            stream.close();
         } catch (IOException e) {
             // ignore
         }
