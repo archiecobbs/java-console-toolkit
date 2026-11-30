@@ -148,6 +148,8 @@ public class SimpleCommandSupport {
 
         // Find the corresponding command
         final String name = commandList.get(0);
+        if (name == null)
+            throw new IllegalArgumentException("null command name");
         if (this.commandBundles.isEmpty()) {
             errout.println(String.format("%s: no commands are configured", "Error"));
             return null;
