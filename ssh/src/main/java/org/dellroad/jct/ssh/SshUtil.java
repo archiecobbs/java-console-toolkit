@@ -11,7 +11,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -21,6 +20,7 @@ import org.apache.sshd.server.Signal;
 import org.jline.terminal.Attributes;
 import org.jline.terminal.Size;
 import org.jline.terminal.Terminal;
+import org.slf4j.LoggerFactory;
 
 /**
  * Utility methods relating to Apache MINA SSHD.
@@ -121,21 +121,16 @@ public final class SshUtil {
      * @throws IllegalArgumentException if {@code env} is null
      */
     public static Optional<Charset> inferCharacterEncoding(Environment env) {
-        return Stream.of(ENV_LC_ALL, ENV_LC_CTYPE, ENV_LANG)
-          .map(env.getEnv()::get)
-          .filter(Objects::nonNull)
-          .map(LC_TYPE_PATTERN::matcher)
-          .filter(Matcher::matches)
-          .map(matcher -> matcher.group(1))
-          .map(name -> {
+        return SshUtil.inferPosixLocale(env)
+          .map(PosixLocale::codeset)
+          .map(codeset -> {
             try {
-                return Charset.forName(name);
+                return Charset.forName(codeset);
             } catch (IllegalArgumentException e) {
+                LoggerFactory.getLogger(SshUtil.class).warn("can't map \"{}\" to Java codeset", codeset, e);
                 return null;
             }
-          })
-          .filter(Objects::nonNull)
-          .findFirst();
+          });
     }
 
     /**
@@ -146,10 +141,32 @@ public final class SshUtil {
      * @throws IllegalArgumentException if {@code env} is null
      */
     public static Optional<Locale> inferLocale(Environment env) {
+        return SshUtil.inferPosixLocale(env)
+          .map(PosixLocale::toJavaLocale);
+    }
+
+    /**
+     * Attempt to obtain the {@link PosixLocale} associated with an SSH connection.
+     *
+     * @param env SSH environment
+     * @return POSIX locale, if known
+     * @throws IllegalArgumentException if {@code env} is null
+     */
+    public static Optional<PosixLocale> inferPosixLocale(Environment env) {
+        if (env == null)
+            throw new IllegalArgumentException("null env");
         return Stream.of(ENV_LC_ALL, ENV_LC_CTYPE, ENV_LANG)
           .map(env.getEnv()::get)
           .filter(Objects::nonNull)
-          .map(Locale::new)
+          .filter(value -> !value.isEmpty())
+          .flatMap(value -> {
+            try {
+                return Stream.of(PosixLocale.fromString(value));
+            } catch (IllegalArgumentException e) {
+                LoggerFactory.getLogger(SshUtil.class).warn("failed to parse POSIX locale \"{}\"", value, e);
+                return Stream.empty();
+            }
+          })
           .findFirst();
     }
 

@@ -1,5 +1,6 @@
 Version Next
 
+    - (ssh) Improvements to POSIX to Java Locale mapping
     - (demo) Minor fixes to "exec" command
 
 Version 1.2.0 Released October 11, 2026
