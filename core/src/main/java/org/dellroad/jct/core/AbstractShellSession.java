@@ -33,6 +33,7 @@ public abstract class AbstractShellSession extends AbstractConsoleSession<Shell,
      * @param request associated request
      * @throws IllegalArgumentException if either parameter is null
      */
+    @SuppressWarnings("this-escape")
     protected AbstractShellSession(Shell owner, ShellRequest request) {
         super(owner, request);
         final Terminal terminal = this.request.getTerminal();

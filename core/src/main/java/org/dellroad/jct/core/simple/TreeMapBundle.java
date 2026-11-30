@@ -38,6 +38,7 @@ public class TreeMapBundle extends TreeMap<String, SimpleCommand> implements Com
      * @param commands commands keyed by name
      * @throws IllegalArgumentException if anything is null
      */
+    @SuppressWarnings("this-escape")
     public TreeMapBundle(String description, Map<String, SimpleCommand> commands) {
         this(description);
         if (commands == null)
