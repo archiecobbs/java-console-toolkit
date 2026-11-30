@@ -1,5 +1,6 @@
 Version Next
 
+    - (core) CommandLineParser fixes & design improvments
     - (ssh) Improvements to POSIX to Java Locale mapping
     - (demo) Minor fixes to "exec" command
 

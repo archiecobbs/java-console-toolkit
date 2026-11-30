@@ -236,16 +236,13 @@ public class SimpleShell extends SimpleCommandSupport implements Shell {
             while (this.exitValue == null) {
 
                 // Initialize new multi-line command line
-                StringBuilder buf = new StringBuilder();
+                ParseResult.Partial continuation = null;
                 List<String> commandLine;
                 while (true) {
 
-                    // First line or continuation line?
-                    final boolean firstLine = buf.length() == 0;
-                    final String prompt = firstLine ? this.getNormalPrompt() : this.getContinuationPrompt();
-
-                    // Read the next single line of input
-                    String line;
+                    // Read the next line of input
+                    final String prompt = continuation != null ? this.getNormalPrompt() : this.getContinuationPrompt();
+                    final String line;
                     try {
                         line = this.reader.readLine(prompt);
                     } catch (EndOfFileException e) {
@@ -254,22 +251,22 @@ public class SimpleShell extends SimpleCommandSupport implements Shell {
                         continue mainLoop;
                     }
 
-                    // Append to current (multi-line) command
-                    if (!firstLine)
-                        buf.append('\n');
-                    buf.append(line);
-
-                    // Parse entire (multi-line) command
-                    try {
-                        commandLine = this.getOwner().commandLineParser.parseCommandLine(buf.toString());
-                    } catch (CommandLineParser.SyntaxException e) {
-                        this.getErrorStream().println(String.format("%s: %s", "Error", e.getMessage()));
+                    // Parse the next line of input
+                    final ParseResult parseResult = this.getOwner().commandLineParser.parseCommandLine(
+                      line, continuation);
+                    if (parseResult instanceof ParseResult.Success successResult) {
+                        commandLine = successResult.arguments();
+                        break;
+                    }
+                    if (parseResult instanceof ParseResult.Partial partialResult) {
+                        continuation = partialResult;
                         continue;
                     }
-
-                    // Was that the last line?
-                    if (commandLine != null)
-                        break;
+                    if (parseResult instanceof ParseResult.Error errorResult) {
+                        this.getErrorStream().println(String.format("%s: %s", "Error", errorResult.errorMessage()));
+                        continue;
+                    }
+                    throw new RuntimeException("internal error");
                 }
 
                 // Empty command?

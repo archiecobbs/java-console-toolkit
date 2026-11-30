@@ -132,12 +132,16 @@ public class SimpleCommandSupport {
 
         // Parse command string if needed
         if (commandList == null) {
-            try {
-                commandList = this.commandLineParser.parseCommandLine(commandString);
-            } catch (CommandLineParser.SyntaxException e) {
-                errout.println(String.format("%s@%d: %s", "Error", e.getOffset(), e.getMessage()));
+            final ParseResult parseResult = this.commandLineParser.parseCommandLine(commandString);
+            if (parseResult instanceof ParseResult.Error errorResult) {
+                errout.println(String.format("%s@%d: %s", "Error", errorResult.offset(), errorResult.errorMessage()));
                 return null;
             }
+            if (parseResult instanceof ParseResult.Partial) {
+                errout.println(String.format("%s: %s", "Error", "command ends with a line continuation"));
+                return null;
+            }
+            commandList = ((ParseResult.Success)parseResult).arguments();
         }
 
         // Empty line?

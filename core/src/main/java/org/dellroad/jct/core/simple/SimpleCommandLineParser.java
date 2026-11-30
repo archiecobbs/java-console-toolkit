@@ -6,187 +6,184 @@
 package org.dellroad.jct.core.simple;
 
 import java.util.ArrayList;
-import java.util.List;
 
 /**
  * A simple command line parser:
  *
  * <ul>
  *  <li>Command name and parameters are separated by whitespace
- *  <li>Java-style doubly-quoted string literals are supported, and may span multiple lines
- *  <li>Backslash escapes are supported for (in particular) double quote and backslash characters
- *  <li>Backslash escapes are supported for end of line continuations to the next line
+ *  <li>Java-style doubly-quoted string literals are supported
+ *  <li>Outside of double quotes, a backslash followed by any character X is parsed as character X
+ *  <li>A backslash at the end of the line indicates that the command continues on the next line
+ *    <ul>
+ *      <li>This works both inside and outside of double quoting
+ *      <li>The continuation backslash character is discarded from the input
+ *    </ul>
+ *  <li>Unclosed quote marks at the end of the line indicate that the command continues on the next line
  * </ul>
  */
 public class SimpleCommandLineParser implements CommandLineParser {
 
+// CommandLineParser
+
     @Override
-    public List<String> parseCommandLine(String line) throws SyntaxException {
+    public ParseResult parseCommandLine(String line, ParseResult.Partial continuation) {
+
+        // Sanity check
         if (line == null)
             throw new IllegalArgumentException("null line");
-        final ArrayList<String> argList = new ArrayList<>();
-        final int length = line.length();
+
+        // Initialize state
+        final ArrayList<String> args = new ArrayList<>();
+        StringBuilder arg = null;
         boolean inquote = false;
+        if (continuation != null) {
+            args.addAll(continuation.arguments());
+            if (continuation.nextArgument() != null)
+                arg = new StringBuilder(continuation.nextArgument());
+            inquote = continuation.quoted();
+        }
+
+        // Parse command line
+        final int posnLimit = line.length();
         int posn = 0;
-        StringBuilder nextArg = null;           // null means we are searching for the next word
-        while (posn < length) {
+        while (posn < posnLimit) {
 
             // Get next character
             char ch = line.charAt(posn++);
 
-            // Handle unquoted state
+            // Handle unquoted vs. quoted state
             if (!inquote) {
 
-                // Start of quoted word?
-                if (ch == '"') {
-                    if (nextArg == null)
-                        nextArg = new StringBuilder();
-                    inquote = true;
-                    continue;
-                }
-
-                // Backslash escape outside of quotes?
-                if (ch == '\\') {
-                    if (posn >= line.length())
-                        return null;
-                    ch = line.charAt(posn++);
-                }
-
-                // Whitespace outside of quotes?
+                // Handle whitespace
                 if (Character.isWhitespace(ch)) {
-
-                    // Terminate any unquoted word
-                    if (nextArg != null) {
-                        argList.add(nextArg.toString());
-                        nextArg = null;
+                    if (arg != null) {                      // terminate current unquoted word (if any)
+                        args.add(arg.toString());
+                        arg = null;
                     }
                     continue;
                 }
 
-                // Non-whitespace in unquoted state - start new word if needed
-                if (nextArg == null)
-                    nextArg = new StringBuilder();
+                // Handle double quote
+                if (ch == '"') {                            // enter quoted mode
+                    if (arg == null)
+                        arg = new StringBuilder();
+                    inquote = true;
+                    continue;
+                }
 
-                // Normal character - append to current word
-                nextArg.append(ch);
+                // Handle backslash
+                if (ch == '\\') {
+                    if (posn == posnLimit)
+                        return new ParseResults.Partial(args, arg, false);
+                    ch = line.charAt(posn++);               // an unquoted backslash escapes any single character
+                }
+
+                // Append character to current (or new) word
+                if (arg == null)
+                    arg = new StringBuilder();
+                arg.append(ch);
             } else {
-
-                // Quote character in quoted state?
-                if (ch == '"') {
+                assert arg != null;
+                switch (ch) {
+                case '"':                                   // exit quoted mode
                     inquote = false;
                     continue;
-                }
+                case '\\':
+                    if (posn == posnLimit)                  // explicit line continuation within double quotes
+                        return new ParseResults.Partial(args, arg, true);
+                    final int backslashPosn = posn - 1;
 
-                // Non-quote character in quoted state
-                if ((posn = this.scanQuotedChar(line, posn - 1, nextArg)) == -1)
-                    return null;
+                    // Handle a simple (one character) escape
+                    boolean simpleEscape = true;
+                    switch ((ch = line.charAt(posn++))) {
+                    case 'b':
+                        ch = '\b';
+                        break;
+                    case 't':
+                        ch = '\t';
+                        break;
+                    case 'n':
+                        ch = '\n';
+                        break;
+                    case 'f':
+                        ch = '\f';
+                        break;
+                    case 'r':
+                        ch = '\r';
+                        break;
+                    case '\'':
+                    case '\"':
+                    case '\\':
+                        break;
+                    default:
+                        simpleEscape = false;
+                        break;
+                    }
+                    if (simpleEscape) {
+                        arg.append(ch);
+                        continue;
+                    }
+
+                    // Handle an octal escape
+                    int charValue = this.plainDigit(ch, 8);
+                    if (charValue != -1) {
+                        for (int i = 0; i < 2 && (charValue & ~0x1f) == 0; i++, posn++) {
+                            if (posn >= posnLimit || (ch = line.charAt(posn)) == '"')
+                                break;
+                            final int oct = this.plainDigit(ch, 8);
+                            if (oct == -1)
+                                break;
+                            charValue = (charValue << 3) | oct;
+                        }
+                        arg.append((char)charValue);
+                        continue;
+                    }
+
+                    // Handle a Unicode escape
+                    if (ch == 'u') {
+                        charValue = 0;
+                        for (int i = 0; i < 4; i++) {
+                            if (posn >= posnLimit || (ch = line.charAt(posn++)) == '"')
+                                return new ParseResults.Error(backslashPosn, "truncated Unicode escape");
+                            if (i == 0 && ch == 'u') {      // allow arbitrarily many 'u' characters per JLS
+                                i--;
+                                continue;
+                            }
+                            final int hex = this.plainDigit(ch, 16);
+                            if (hex == -1)
+                                return new ParseResults.Error(backslashPosn, "invalid Unicode escape");
+                            charValue = (charValue << 4) | hex;
+                        }
+                        arg.append((char)charValue);
+                        continue;
+                    }
+
+                    // Bogus
+                    return new ParseResults.Error(backslashPosn, "invalid backslash escape");
+
+                default:
+                    arg.append(ch);
+                    break;
+                }
             }
         }
 
-        // If line ended inside quote, continue
+        // If line ended inside quote, that's an implicit line continuation
         if (inquote)
-            return null;
+            return new ParseResults.Partial(args, arg, true);
 
-        // If word in progress, terminate and add to list
-        if (nextArg != null)
-            argList.add(nextArg.toString());
+        // If there was a word in progress, terminate and add to list
+        if (arg != null)
+            args.add(arg.toString());
 
         // Done
-        return argList;
+        return new ParseResults.Success(args);
     }
 
-    private int scanQuotedChar(String line, int posn, StringBuilder arg) throws SyntaxException {
-        if (posn >= line.length())
-            return -1;
-        final char ch = line.charAt(posn++);
-        switch (ch) {
-        case '"':
-            throw new AssertionError();
-        case '\\':
-            return this.scanQuotedBackslashEscape(line, posn, arg);
-        default:
-            arg.append(ch);
-            return posn;
-        }
-    }
+// Internal Methods
 
-    private int scanQuotedBackslashEscape(String line, int posn, StringBuilder arg) throws SyntaxException {
-        final int origPosn = posn - 1;
-        final int length = line.length();
-        if (posn >= length)
-            return -1;                      // line continuation
-        boolean simpleEscape = true;
-        char ch = line.charAt(posn++);
-        switch (ch) {
-        case 'b':
-            ch = '\b';
-            break;
-        case 't':
-            ch = '\t';
-            break;
-        case 'n':
-            ch = '\n';
-            break;
-        case 'f':
-            ch = '\f';
-            break;
-        case 'r':
-            ch = '\r';
-            break;
-        case '\'':
-        case '\"':
-        case '\\':
-            break;
-        default:
-            simpleEscape = false;
-            break;
-        }
-        if (simpleEscape) {
-            arg.append(ch);
-            return posn;
-        }
-
-        // Decode octal escape
-        int charValue = Character.digit(ch, 8);
-        if (charValue != -1) {
-            for (int i = 0; i < 2 && (charValue & ~0x3f) == 0; i++) {
-                if (posn >= length || line.charAt(posn) == '"')
-                    throw this.makeError(origPosn, "truncated octal escape");
-                ch = line.charAt(posn++);
-                final int oct = Character.digit(ch, 8);
-                if (oct == -1)
-                    break;
-                charValue = (charValue << 3) | oct;
-            }
-            arg.append((char)charValue);
-            return posn;
-        }
-
-        // Decode Unicode escape
-        if (ch == 'u') {
-            charValue = 0;
-            for (int i = 0; i < 4; i++) {
-                if (posn >= length || line.charAt(posn) == '"')
-                    throw this.makeError(origPosn, "truncated Unicode escape");
-                ch = line.charAt(posn++);
-                if (i == 0 && ch == 'u') {      // allow arbitrarily many 'u' characters per JLS
-                    i--;
-                    continue;
-                }
-                final int hex = Character.digit(ch, 16);
-                if (hex == -1)
-                    throw this.makeError(origPosn, "invalid Unicode escape");
-                charValue = (charValue << 4) | hex;
-            }
-            arg.append((char)charValue);
-            return posn;
-        }
-
-        // Bogus
-        throw this.makeError(origPosn, "invalid backslash escape");
-    }
-
-    private SyntaxException makeError(int offset, String message) {
-        return new SyntaxException(offset, message);
+    private int plainDigit(char ch, int base) {
+        return ch < 0x80 ? Character.digit(ch, base) : -1;
     }
 }

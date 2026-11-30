@@ -5,141 +5,181 @@
 
 package org.dellroad.jct.core.simple;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
+import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 public class SimpleCommandLineParserTest {
 
     @Test(dataProvider = "data")
-    public void testCommandLineParse(List<String> inputLines, List<String> expected) {
+    public void testCommandLineParse(List<String> inputLines, ParseResult expected) {
 
         // Create parser
         final SimpleCommandLineParser parser = new SimpleCommandLineParser();
 
         // Parse command line
-        StringBuilder buf = new StringBuilder();
-        List<String> actual = null;
+        ParseResult.Partial continuation = null;
         for (int i = 0; i < inputLines.size(); i++) {
-            final boolean last = i == inputLines.size() - 1;
             final String line = inputLines.get(i);
-            if (i > 0)
-                buf.append('\n');
-            buf.append(line);
-            try {
-                actual = parser.parseCommandLine(buf.toString());
-            } catch (CommandLineParser.SyntaxException e) {
-                assert expected == null :
-                  "Expected " + expected + " but parse failed with " + e;
-                return;
+            final boolean last = i == inputLines.size() - 1;
+            ParseResult actual = parser.parseCommandLine(line, continuation);
+            if (actual instanceof ParseResult.Partial partialResult && !last) {
+                continuation = partialResult;
+                continue;
             }
-            assert actual != null || !last :
-              "Expected completion after " + (i + 1) + " lines but got continuation";
-            assert actual == null || last :
-              "Expected continuation after " + (i + 1) + " lines but got completion";
+            if (!last)
+                throw new AssertionError(String.format("test has extra (>%d) line(s) but we got %s", i + 1, actual));
+            Assert.assertEquals(actual, expected);
         }
-        assert expected != null :
-            "Expected:\n  Syntax Error"
-            + "\nActual:\n  " + actual.stream().collect(Collectors.joining("\n  "));
-        assert actual.equals(expected) :
-            "Expected:\n  " + expected.stream().collect(Collectors.joining("\n  "))
-            + "\nActual:\n  " + actual.stream().collect(Collectors.joining("\n  "));
     }
 
     @DataProvider(name = "data")
     public Object[][] genTruncationCases() {
         return new Object[][] {
 
-            // Simple test
+            // Simple tests
             {
-                Arrays.asList(
-                    "this is a test"
-                ),
-                Arrays.asList(
-                    "this",
-                    "is",
-                    "a",
-                    "test"
-                )
+                List.of(""),
+                new ParseResults.Success(List.of())
+            },
+            {
+                List.of("     "),
+                new ParseResults.Success(List.of())
+            },
+            {
+                List.of("  x  "),
+                new ParseResults.Success(List.of("x"))
+            },
+            {
+                List.of("this is a test"),
+                new ParseResults.Success(List.of("this", "is", "a", "test"))
             },
 
             // Quoting
             {
-                Arrays.asList(
-                    "this is \"a test\""
-                ),
-                Arrays.asList(
-                    "this",
-                    "is",
-                    "a test"
-                )
+                List.of("this is \"a test\" ok?"),
+                new ParseResults.Success(List.of("this", "is", "a test", "ok?"))
             },
 
-            // Multi-line outside quote
+            // Line continuations outside quote
             {
-                Arrays.asList(
+                List.of(
+                    "\\",
+                    ""
+                ),
+                new ParseResults.Success(List.of())
+            },
+            {
+                List.of(
+                    "this is \\"
+                ),
+                new ParseResults.Partial(List.of("this", "is"), (String)null, false)
+            },
+            {
+                List.of(
+                    "this is abc\\"
+                ),
+                new ParseResults.Partial(List.of("this", "is"), "abc", false)
+            },
+            {
+                List.of(
                     "this is \\",
                     "a test"
                 ),
-                Arrays.asList(
-                    "this",
-                    "is",
-                    "a",
-                    "test"
-                )
+                new ParseResults.Success(List.of("this", "is", "a", "test"))
             },
 
-            // Multi-line within quote
+            // Line continuation within quote - using backslash
             {
-                Arrays.asList(
+                List.of(
+                    "this \"is \\"
+                ),
+                new ParseResults.Partial(List.of("this"), "is ", true)
+            },
+            {
+                List.of(
+                    "this \"is \\",
+                    "a test\""
+                ),
+                new ParseResults.Success(List.of("this", "is a test"))
+            },
+            {
+                List.of(
+                    "\"foo \\\\\\",
+                    " bar\""
+                ),
+                new ParseResults.Success(List.of("foo \\ bar"))
+            },
+
+            // Line continuation within quote - no backslash
+            {
+                List.of(
+                    "this \"is"
+                ),
+                new ParseResults.Partial(List.of("this"), "is", true)
+            },
+            {
+                List.of(
                     "this \"is",
                     "a test\""
                 ),
-                Arrays.asList(
-                    "this",
-                    "is\na test"
-                )
+                new ParseResults.Success(List.of("this", "isa test"))
+            },
+            {
+                List.of(
+                    "\"foo \\",
+                    "bar\""
+                ),
+                new ParseResults.Success(List.of("foo bar"))
             },
 
-            // Misc backslash escapes
+            // Misc backslash escapes within double quotes
             {
-                Arrays.asList(
+                List.of(
                     "test 123 \"\\b\\t\\n\\f\\r \\'foo\\' \\\"bar\\\" back\\\\slash \\141\\142\\143\\041 \\u0064\\u0065\\u0066\""
                 ),
-                Arrays.asList(
-                    "test",
-                    "123",
-                    "\b\t\n\f\r 'foo' \"bar\" back\\slash abc! def"
-                )
+                new ParseResults.Success(List.of("test", "123", "\b\t\n\f\r 'foo' \"bar\" back\\slash abc! def"))
+            },
+            {
+                List.of(
+                    "\"\\12345\" \\",
+                    "\"\\12x\""
+                ),
+                new ParseResults.Success(List.of("S45", "\nx"))
+            },
+            {
+                List.of(
+                    "foo\\ bar"
+                ),
+                new ParseResults.Success(List.of("foo bar"))
             },
 
             // Syntax errors
             {
-                Arrays.asList(
-                    "\"\\04\""
+                List.of(
+                    "\"\\z\""
                 ),
-                null
+                new ParseResults.Error(1, "invalid backslash escape")
             },
             {
-                Arrays.asList(
+                List.of(
                     "\"\\u004\""
                 ),
-                null
+                new ParseResults.Error(1, "truncated Unicode escape")
             },
             {
-                Arrays.asList(
+                List.of(
                     "\"\\u00g3\""
                 ),
-                null
+                new ParseResults.Error(1, "invalid Unicode escape")
             },
             {
-                Arrays.asList(
+                List.of(
                     "\"\\w\""
                 ),
-                null
+                new ParseResults.Error(1, "invalid backslash escape")
             },
         };
     }
