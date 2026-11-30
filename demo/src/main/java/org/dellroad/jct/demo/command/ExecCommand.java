@@ -25,7 +25,7 @@ public class ExecCommand extends AbstractSimpleCommand {
     public static final int FAILED_TO_EXECUTE_ERROR_CODE = 126;     // bash "Cannot execute" error code
 
     public ExecCommand() {
-        super("exec", "Execute an arbitrary system command.",
+        super("command [arg ...]", "Execute an arbitrary system command.",
           "Executes a system command using a new java.lang.Process, inheriting the permissions of the Java process.");
     }
 
