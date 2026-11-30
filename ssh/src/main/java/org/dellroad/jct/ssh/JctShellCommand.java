@@ -43,7 +43,7 @@ public class JctShellCommand extends AbstractCommand<Shell, ShellSession> {
           .name("ssh")
           .system(false)
           .encoding(this.charset)
-          .signalHandler(ConsoleUtil.interrruptHandler(() -> this.session, Terminal.SignalHandler.SIG_DFL))
+          .signalHandler(ConsoleUtil.interruptHandler(() -> this.session, Terminal.SignalHandler.SIG_DFL))
           .streams(this.in, this.out);
         final String term = this.env.getEnv().get(Environment.ENV_TERM);
         if (term != null)

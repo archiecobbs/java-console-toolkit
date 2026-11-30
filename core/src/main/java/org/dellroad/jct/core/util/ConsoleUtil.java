@@ -65,7 +65,7 @@ public final class ConsoleUtil {
      * @return new signal handler
      * @throws IllegalArgumentException if {@code sessionGetter} is null
      */
-    public static Terminal.SignalHandler interrruptHandler(Supplier<? extends ConsoleSession<?, ?>> sessionGetter,
+    public static Terminal.SignalHandler interruptHandler(Supplier<? extends ConsoleSession<?, ?>> sessionGetter,
       Terminal.SignalHandler fallthroughHandler) {
         if (sessionGetter == null)
             throw new IllegalArgumentException("null sessionGetter");

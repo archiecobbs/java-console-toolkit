@@ -134,7 +134,7 @@ public class DemoMain {
             // Sanity check
             if (ssh) {
                 System.err.println(String.format(
-                  "%s: SSH server is not compatible with direct command execution", "Error", params.getFirst()));
+                  "%s: SSH server is not compatible with direct command execution", this.getName(), params.getFirst()));
                 return 1;
             }
 
@@ -211,7 +211,7 @@ public class DemoMain {
               .name("JCT")
               .system(true)
               .nativeSignals(true)
-              .signalHandler(ConsoleUtil.interrruptHandler(shellSessionRef::get, Terminal.SignalHandler.SIG_DFL))
+              .signalHandler(ConsoleUtil.interruptHandler(shellSessionRef::get, Terminal.SignalHandler.SIG_DFL))
               .build();
         } catch (IOException e) {
             System.err.println(String.format("%s: error creating system terminal: %s", this.getName(), e));
@@ -285,7 +285,7 @@ public class DemoMain {
         System.exit(exitValue);
     }
 
-    private record DefaultAuthKeys(File file, String display) {
+    public record DefaultAuthKeys(File file, String display) {
 
         DefaultAuthKeys() {
             this(System.getProperty("user.home"), System.getProperty("file.separator"));
