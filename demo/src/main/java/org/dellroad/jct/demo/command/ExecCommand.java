@@ -9,9 +9,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Future;
 import java.util.function.Supplier;
 
 import org.dellroad.jct.core.ConsoleSession;
@@ -53,20 +55,36 @@ public class ExecCommand extends AbstractSimpleCommand {
             try {
 
                 // Start the I/O threads
-                executorService.submit(() -> this.transferFrom(session.getInputStream(), process::getOutputStream));
-                executorService.submit(() -> this.transferTo(session.getOutputStream(), process::getInputStream));
-                executorService.submit(() -> this.transferTo(session.getErrorStream(), process::getErrorStream));
+                final Future<?> inputFuture = executorService.submit(
+                  () -> this.transferFrom(session.getInputStream(), process::getOutputStream));
+                final Future<?> outputFuture = executorService.submit(
+                  () -> this.transferTo(session.getOutputStream(), process::getInputStream));
+                final Future<?> errorFuture = executorService.submit(
+                  () -> this.transferTo(session.getErrorStream(), process::getErrorStream));
 
                 // Wait for process to exit
-                return process.waitFor();
+                final int result = process.waitFor();
+
+                // Wait for pipes to drain
+                for (Future<?> future : List.of(inputFuture, outputFuture, errorFuture)) {
+                    try {
+                        future.get();
+                    } catch (CancellationException | ExecutionException e) {
+                        throw new RuntimeException("unexpected exception: " + e, e);
+                    }
+                }
+
+                // Done
+                return result;
             } finally {
+
+                // Destroy process
                 process.destroyForcibly();
             }
         } finally {
 
             // Clean up executor service
             executorService.shutdownNow();
-            executorService.awaitTermination(1000, TimeUnit.DAYS);
         }
     }
 
