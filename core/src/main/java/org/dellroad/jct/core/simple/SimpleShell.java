@@ -241,7 +241,7 @@ public class SimpleShell extends SimpleCommandSupport implements Shell {
                 while (true) {
 
                     // Read the next line of input
-                    final String prompt = continuation != null ? this.getNormalPrompt() : this.getContinuationPrompt();
+                    final String prompt = continuation != null ? this.getContinuationPrompt() : this.getNormalPrompt();
                     final String line;
                     try {
                         line = this.reader.readLine(prompt);
