@@ -46,7 +46,7 @@ public class ExitCommand extends AbstractSimpleCommand {
         // Tell shell sessions to exit
         if (session instanceof ShellSession) {
             if (!((ShellSession)session).setExitValue(exitValue)) {
-                session.getErrorStream().println("Error: session does support exit()");
+                session.getErrorStream().println("Error: session does not support exit()");
                 return 1;
             }
         }
