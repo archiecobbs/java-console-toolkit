@@ -54,10 +54,12 @@ public class HelpCommand extends AbstractSimpleCommand {
             out.println();
 
             // Calculate maximum command name length
-            final int maxNameLen = bundle.keySet().stream()
+            int maxNameLen = bundle.keySet().stream()
               .mapToInt(String::length)
               .max()
               .orElse(0);
+            if (maxNameLen < 4)
+                maxNameLen = 4;
 
             // Show commands
             final String format = String.format("  %%-%ds  %%s", maxNameLen);
