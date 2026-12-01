@@ -101,7 +101,7 @@ public abstract class AbstractConsoleSession<O, R extends ConsoleRequest<R>> imp
      */
     protected boolean doInterrupt(Thread thread) {
         if (thread == null)
-            throw new IllegalStateException("null thread");
+            throw new IllegalArgumentException("null thread");
         thread.interrupt();
         return true;
     }
