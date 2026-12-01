@@ -5,7 +5,7 @@
 
 package org.dellroad.jct.core.util;
 
-import java.io.FilterOutputStream;
+import java.io.OutputStream;
 import java.io.PrintStream;
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -92,7 +92,7 @@ public final class ConsoleUtil {
     public static PrintStream unclosable(PrintStream stream) {
         if (stream == null)
             throw new IllegalArgumentException("null stream");
-        return new PrintStream(new FilterOutputStream(null)) {
+        return new PrintStream(OutputStream.nullOutputStream()) {
 
             @Override
             public PrintStream append(char c) {
