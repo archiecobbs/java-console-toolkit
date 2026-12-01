@@ -185,7 +185,7 @@ public class SimpleShell extends SimpleCommandSupport implements Shell {
             try {
                 this.commandLoop();
             } catch (Throwable e) {
-                e.printStackTrace(out);
+                e.printStackTrace(this.getErrorStream());
                 return 1;
             }
 
