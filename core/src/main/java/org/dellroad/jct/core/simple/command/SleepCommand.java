@@ -28,7 +28,11 @@ public class SleepCommand extends AbstractSimpleCommand {
         case 1:
             final String secs = args.get(0);
             try {
-                millis = (long)(Double.parseDouble(secs) * 1000.0);
+                final double seconds = Double.parseDouble(secs);
+                if (!Double.isFinite(seconds) || seconds < 0.0)
+                    throw new NumberFormatException();
+                if ((millis = (long)(seconds * 1000.0)) < 0)
+                    throw new NumberFormatException();
             } catch (NumberFormatException e) {
                 session.getErrorStream().println(String.format("Error: invalid seconds \"%s\"", secs));
                 return 1;
