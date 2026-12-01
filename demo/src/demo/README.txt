@@ -8,4 +8,4 @@ To see various command line options:
 
     $ java -jar ${project.artifactId}-${project.version}.jar --help
 
-More info: ${project.url}
+More info: ${project.parent.url}
