@@ -7,6 +7,7 @@ package org.dellroad.jct.core.util;
 
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.nio.charset.Charset;
 import java.util.Locale;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -115,6 +116,16 @@ public final class ConsoleUtil {
             @Override
             public boolean checkError() {
                 return stream.checkError();
+            }
+
+            //@Override     This method exists only in JDK 18+
+            public Charset charset() {
+                //return stream.charset();
+                try {
+                    return (Charset)PrintStream.class.getMethod("charset").invoke(stream);
+                } catch (Exception e) {
+                    throw new UnsupportedOperationException(e);
+                }
             }
 
             @Override
