@@ -197,7 +197,7 @@ public class SimpleConsoleSshServer implements Closeable {
          * Configure the {@link Shell} that successful incoming shell connections should connect to.
          *
          * <p>
-         * This property or {@code #shell shell()} is required.
+         * This property or {@code #exec exec()} is required.
          *
          * @param shell target shell
          * @return this instance
