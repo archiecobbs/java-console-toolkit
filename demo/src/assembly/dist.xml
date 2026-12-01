@@ -24,18 +24,22 @@
     </dependencySets>
     <fileSets>
 
-        <!-- README, etc. -->
+        <!-- Filtered resources -->
         <fileSet>
             <directory>${project.basedir}/src/demo</directory>
+            <includes>
+                <include>README.txt</include>
+            </includes>
             <outputDirectory/>
             <filtered>true</filtered>
         </fileSet>
 
-        <!-- Executable JAR -->
+        <!-- Unfiltered resources -->
         <fileSet>
-            <directory>${project.build.directory}</directory>
+            <directory>${project.basedir}/src/demo</directory>
             <includes>
-                <include>${project.artifactId}.jar</include>
+                <include>hostkey</include>
+                <include>startup.jsh</include>
             </includes>
             <outputDirectory/>
         </fileSet>
