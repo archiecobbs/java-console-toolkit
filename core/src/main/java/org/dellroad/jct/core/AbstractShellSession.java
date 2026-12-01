@@ -70,6 +70,8 @@ public abstract class AbstractShellSession extends AbstractConsoleSession<Shell,
      * @throws IllegalArgumentException if {@code terminal} is null
      */
     protected InputStream buildInputStream(Terminal terminal) {
+        if (terminal == null)
+            throw new IllegalArgumentException("null terminal");
         return terminal.input();
     }
 
