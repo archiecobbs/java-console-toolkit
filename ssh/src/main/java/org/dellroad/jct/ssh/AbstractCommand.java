@@ -85,9 +85,6 @@ abstract class AbstractCommand<F, S extends ConsoleSession<?, ?>> implements Com
         // Save environment
         this.env = env;
 
-        // Catch signals coming in from the SSH client
-        this.env.addSignalListener(this::handleChannelSignal);
-
         // Determine character encoding and locale
         this.charset = SshUtil.inferCharacterEncoding(this.env).orElse(StandardCharsets.UTF_8);
         this.locale = SshUtil.inferLocale(this.env).orElseGet(Locale::getDefault);
@@ -95,6 +92,9 @@ abstract class AbstractCommand<F, S extends ConsoleSession<?, ?>> implements Com
         // Create the command session
         if ((this.session = this.createSession()) == null)
             throw new IOException("null session returned from " + this.getClass().getName() + ".start()");
+
+        // Catch signals coming in from the SSH client
+        this.env.addSignalListener(this::handleChannelSignal);
 
         // Spawn a new thread to execute session
         final Thread sessionThread = this.createSessionThread(this::executeSessionWrapper);
