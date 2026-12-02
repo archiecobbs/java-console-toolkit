@@ -129,6 +129,7 @@ public class DemoMain {
 
         // Interactive shell or execute command directly?
         final ConsoleSession<?, ?> session;
+        SimpleConsoleSshServer sshServer = null;
         if (!params.isEmpty()) {
 
             // Sanity check
@@ -143,7 +144,7 @@ public class DemoMain {
 
             // Start SSH server
             if (ssh) {
-                SimpleConsoleSshServer server = SimpleConsoleSshServer.builder()
+                sshServer = SimpleConsoleSshServer.builder()
                   .exec(exec)
                   .shell(shell)
                   .hostKey(sshHostKeyFile.toPath())
@@ -152,10 +153,11 @@ public class DemoMain {
                   .loopbackOnly(true)
                   .build();
                 try {
-                    server.start();
+                    sshServer.start();
                 } catch (IOException e) {
                     System.err.println(String.format("%s: error starting SSH server", this.getName()));
                     e.printStackTrace(System.err);
+                    sshServer.close();
                     return 1;
                 }
                 System.err.println(String.format("%s: started SSH server on port %d", this.getName(), sshListenPort));
@@ -166,17 +168,22 @@ public class DemoMain {
               this.createShellSession(shell) :
               this.createExecSession(exec, Arrays.asList("sleep", "99999999"));
         }
-
-        // Check for session creation failure
-        if (session == null)
-            return 1;
-
-        // Execute session, if any, otherwise just hang
         try {
-            return session.execute();
-        } catch (InterruptedException e) {
-            System.err.println(String.format("%s: interrupted", this.getName()));
-            return 1;
+
+            // Check for session creation failure
+            if (session == null)
+                return 1;
+
+            // Execute session, if any, otherwise just hang
+            try {
+                return session.execute();
+            } catch (InterruptedException e) {
+                System.err.println(String.format("%s: interrupted", this.getName()));
+                return 1;
+            }
+        } finally {
+            if (sshServer != null)
+                sshServer.close();
         }
     }
 
