@@ -5,6 +5,7 @@
 
 package org.dellroad.jct.ssh;
 
+import java.util.IllformedLocaleException;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -18,7 +19,7 @@ public record PosixLocale(
     String codeset,
     String modifier) {
 
-    private static final String C_OR_POSIX_PATTERN = "(?i)C|POSIX";
+    private static final String C_OR_POSIX_PATTERN = "(?i:C|POSIX)";
     private static final String LANGUAGE_PATTERN = "\\p{Alpha}{2,3}|" + C_OR_POSIX_PATTERN;
     private static final String TERRITORY_PATTERN = "\\p{Alpha}{2}|\\p{Digit}{3}";
 
@@ -64,7 +65,13 @@ public record PosixLocale(
             case "cyrillic" -> builder.setScript("Cyrl");
 
             // Fallback for other variants (e.g., euro)
-            default -> builder.setVariant(modifier);
+            default -> {
+                try {
+                    builder.setVariant(modifier);
+                } catch (IllformedLocaleException e) {
+                    // ignore
+                }
+              }
             }
         }
         return builder.build();
@@ -75,8 +82,8 @@ public record PosixLocale(
     /**
      * Create instance from a non-special POSIX locale string.
      *
-     * @param locale non-special POSIX locale string, or null for system default
-     * @throws IllegalArgumentException if {@code locale} is null, special, or invalid
+     * @param locale POSIX locale string
+     * @throws IllegalArgumentException if {@code locale} is null or invalid
      */
     public static PosixLocale fromString(String locale) {
 
@@ -89,22 +96,5 @@ public record PosixLocale(
 
         // Create PosixLocale instance
         return new PosixLocale(matcher.group(1), matcher.group(2), matcher.group(3), matcher.group(4));
-    }
-
-    /**
-     * Get the Java {@link Locale} corresponding to the given POSIX locale string.
-     *
-     * @param locale POSIX locale string, or null for system default
-     * @return corresponding Java {@link Locale}
-     * @throws IllegalArgumentException if {@code locale} is null or invalid
-     */
-    public static Locale toJavaLocale(String locale) {
-
-        // Handle null/empty
-        if (locale == null || locale.isBlank())
-            return Locale.getDefault();
-
-        // Parse value
-        return PosixLocale.fromString(locale).toJavaLocale();
     }
 }
