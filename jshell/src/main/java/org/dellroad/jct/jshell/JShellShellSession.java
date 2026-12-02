@@ -127,6 +127,18 @@ public class JShellShellSession extends AbstractShellSession {
         }
     }
 
+    /**
+     * Set this shell's exit value.
+     *
+     * <p>
+     * This method ignores {@code exitValue} and always returns false. Instead, the actual
+     * exit value is whatever value is returned from {@link JavaShellToolBuilder#start}.
+     */
+    @Override
+    public boolean setExitValue(int exitValue) {
+        return false;
+    }
+
 // Subclass Methods
 
     /**
