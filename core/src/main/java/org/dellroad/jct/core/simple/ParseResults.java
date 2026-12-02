@@ -29,6 +29,8 @@ public final class ParseResults {
                 throw new IllegalArgumentException("null arguments");
             if (arguments.stream().anyMatch(Objects::isNull))
                 throw new IllegalArgumentException("null argument");
+            if (quoted && nextArgument == null)
+                throw new IllegalArgumentException("null quoted nextArgument");
         }
 
         public Partial(List<String> arguments, StringBuilder nextArgument, boolean quoted) {

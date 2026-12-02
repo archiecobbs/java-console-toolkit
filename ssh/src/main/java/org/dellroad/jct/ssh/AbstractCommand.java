@@ -78,6 +78,10 @@ abstract class AbstractCommand<F, S extends ConsoleSession<?, ?>> implements Com
     @Override
     public final void start(ChannelSession channel, Environment env) throws IOException {
 
+        // Sanity check
+        if (this.session != null)
+            throw new IllegalStateException("command already started");
+
         // Save environment
         this.env = env;
 

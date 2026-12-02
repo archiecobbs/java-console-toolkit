@@ -54,6 +54,8 @@ public abstract class AbstractSimpleCommand implements SimpleCommand {
 // Internal Methods
 
     protected void printUsage(ConsoleSession<?, ?> session, String name) {
+        if (session == null)
+            throw new IllegalArgumentException("null session");
         session.getErrorStream().print(String.format("Usage: %s", name));
         final String args = this.getUsage(name);
         if (args != null && !args.isEmpty())
