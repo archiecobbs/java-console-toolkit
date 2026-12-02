@@ -49,20 +49,27 @@ public class JctShellCommand extends AbstractCommand<Shell, ShellSession> {
         if (term != null)
             builder = builder.type(term);
         this.terminal = builder.build();
+        boolean success = false;
+        try {
 
-        // Configure it
-        final Attributes attrs = this.terminal.getAttributes();
-        SshUtil.updateAttributesFromEnvironment(attrs, this.env);
-        this.terminal.setAttributes(attrs);
-        SshUtil.updateSize(this.terminal, this.env);
-        this.terminal.echo(false);
+            // Configure it
+            final Attributes attrs = this.terminal.getAttributes();
+            SshUtil.updateAttributesFromEnvironment(attrs, this.env);
+            this.terminal.setAttributes(attrs);
+            SshUtil.updateSize(this.terminal, this.env);
+            this.terminal.echo(false);
 
-        // Create shell session
-        final SimpleShellRequest request = new SimpleShellRequest(this.terminal, Collections.emptyList(), this.env.getEnv());
-        this.session = this.factory.newShellSession(request);
+            // Create shell session
+            final SimpleShellRequest request = new SimpleShellRequest(this.terminal, Collections.emptyList(), this.env.getEnv());
+            this.session = this.factory.newShellSession(request);
 
-        // Return shell session
-        return this.session;
+            // Return shell session
+            success = true;
+            return this.session;
+        } finally {
+            if (!success)
+                this.closeTerminal();
+        }
     }
 
     @Override
@@ -85,14 +92,20 @@ public class JctShellCommand extends AbstractCommand<Shell, ShellSession> {
     @Override
     public void destroy(ChannelSession channel) throws Exception {
         try {
+            this.closeTerminal();
+        } finally {
+            super.destroy(channel);
+        }
+    }
+
+    protected void closeTerminal() {
+        if (this.terminal != null) {
             this.terminal.flush();
             try {
                 this.terminal.close();
             } catch (IOException e) {
                 // ignore
             }
-        } finally {
-            super.destroy(channel);
         }
     }
 }
