@@ -5,6 +5,7 @@
 
 package org.dellroad.jct.core;
 
+import java.util.HashMap;
 import java.util.Map;
 
 public class AbstractConsoleRequest<R extends ConsoleRequest<R>> implements ConsoleRequest<R> {
@@ -14,13 +15,10 @@ public class AbstractConsoleRequest<R extends ConsoleRequest<R>> implements Cons
     /**
      * Constructor.
      *
-     * @param env evironment map
-     * @throws IllegalArgumentException if {@code env} is null
+     * @param env environment variable map, or null for an empty map
      */
     protected AbstractConsoleRequest(Map<String, String> env) {
-        if (env == null)
-            throw new IllegalArgumentException("null env");
-        this.env = env;
+        this.env = env != null ? env : new HashMap<>();
     }
 
     @Override
