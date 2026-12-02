@@ -96,13 +96,13 @@ public class JShellShellSession extends AbstractShellSession {
 
     @Override
     protected int doExecute() throws InterruptedException {
+        final List<String> jshellParams = this.modifyJShellParams(this.request.getShellArguments());
+        if (jshellParams == null)
+            throw new IllegalArgumentException("null jshellParams");
         final JavaShellToolBuilder builder = this.createBuilder();
         final Terminal terminal = this.request.getTerminal();
         final Attributes attr = terminal.enterRawMode();
         final JShellShellSession previousSession = CURRENT_SESSION.get();
-        final List<String> jshellParams = this.modifyJShellParams(this.request.getShellArguments());
-        if (jshellParams == null)
-            throw new IllegalArgumentException("null jshellParams");
         CURRENT_SESSION.set(this);
         final Thread currentThread = Thread.currentThread();
         final ClassLoader previousLoader = currentThread.getContextClassLoader();
@@ -111,12 +111,17 @@ public class JShellShellSession extends AbstractShellSession {
         try {
             final String[] params = jshellParams.toArray(new String[0]);
             return builder.start(params);
+        } catch (InterruptedException e) {
+            throw e;
         } catch (Exception e) {
             this.getErrorStream().println(String.format("Error: %s", e));
             e.printStackTrace(this.getErrorStream());
             return 1;
         } finally {
-            CURRENT_SESSION.set(previousSession);
+            if (previousSession != null)
+                CURRENT_SESSION.set(previousSession);
+            else
+                CURRENT_SESSION.remove();
             currentThread.setContextClassLoader(previousLoader);
             terminal.setAttributes(attr);
         }
