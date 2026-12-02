@@ -134,9 +134,9 @@ jct> jshell
 
 jshell> /vars
 |    ClassLoader loader = jdk.internal.loader.ClassLoaders$AppClassLoader@42110406
-|    Object session = org.dellroad.jct.demo.DemoMain$DemoJShellCommand$1$1@68afcd02
-|    PrintStream out = org.dellroad.jct.core.util.ConsoleUtil$1@3682a5b
-|    Object demo = org.dellroad.jct.demo.DemoMain@1f25860f
+|    JShellShellSession session = org.dellroad.jct.demo.DemoMain$DemoJShellCommand$1$1@66d2d10e
+|    PrintStream out = org.dellroad.jct.core.util.ConsoleUtil$1@58ba872f
+|    DemoMain demo = org.dellroad.jct.demo.DemoMain@549062b5
 
 jshell> demo.hashCode()
 $1 ==> 522552847
