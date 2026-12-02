@@ -80,7 +80,7 @@ public record PosixLocale(
 // Static Methods
 
     /**
-     * Create instance from a non-special POSIX locale string.
+     * Create instance from a POSIX locale string.
      *
      * @param locale POSIX locale string
      * @throws IllegalArgumentException if {@code locale} is null or invalid
