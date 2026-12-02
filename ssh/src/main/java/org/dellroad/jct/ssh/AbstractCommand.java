@@ -40,7 +40,7 @@ abstract class AbstractCommand<F, S extends ConsoleSession<?, ?>> implements Com
     protected Environment env;
     protected Charset charset;
     protected Locale locale;
-    protected S session;
+    protected volatile S session;
 
 // Constructors
 

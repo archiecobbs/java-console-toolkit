@@ -23,7 +23,6 @@ import org.jline.terminal.TerminalBuilder;
 public class JctShellCommand extends AbstractCommand<Shell, ShellSession> {
 
     private volatile Terminal terminal;
-    private volatile ShellSession session;
 
     public JctShellCommand(Shell shell, ChannelSession channel) {
         super(shell, channel);
@@ -35,7 +34,7 @@ public class JctShellCommand extends AbstractCommand<Shell, ShellSession> {
     protected ShellSession createSession() throws IOException {
 
         // Sanity check
-        if (this.terminal != null || this.session != null)
+        if (this.terminal != null)
             throw new IllegalStateException("session already created");
 
         // Build terminal
@@ -61,11 +60,11 @@ public class JctShellCommand extends AbstractCommand<Shell, ShellSession> {
 
             // Create shell session
             final SimpleShellRequest request = new SimpleShellRequest(this.terminal, Collections.emptyList(), this.env.getEnv());
-            this.session = this.factory.newShellSession(request);
+            final ShellSession newSession = this.factory.newShellSession(request);
 
             // Return shell session
             success = true;
-            return this.session;
+            return newSession;
         } finally {
             if (!success)
                 this.closeTerminal();
