@@ -78,7 +78,8 @@ public class JctShellCommand extends AbstractCommand<Shell, ShellSession> {
 //        this.log.debug("rec'd channel signal {}", signal.name());
         switch (signal) {
         case WINCH:
-            SshUtil.updateSize(this.terminal, this.env);
+            if (this.terminal != null)
+                SshUtil.updateSize(this.terminal, this.env);
             break;
         default:
             break;
