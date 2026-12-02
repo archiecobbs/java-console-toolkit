@@ -51,7 +51,7 @@ public class ExecCommand extends AbstractSimpleCommand {
         }
 
         // Do the I/O and wait for process to exit
-        final ExecutorService executorService = Executors.newFixedThreadPool(3);
+        final ExecutorService executorService = Executors.newFixedThreadPool(2);
         try {
             try {
 
@@ -94,6 +94,7 @@ public class ExecCommand extends AbstractSimpleCommand {
     private void transferTo(OutputStream output, Supplier<InputStream> supplier) {
         try (InputStream input = supplier.get()) {
             input.transferTo(output);
+            output.flush();
         } catch (IOException e) {
             // ignore
         }
