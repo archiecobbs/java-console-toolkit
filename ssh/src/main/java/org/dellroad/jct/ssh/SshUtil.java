@@ -11,7 +11,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.apache.sshd.common.channel.PtyMode;
@@ -30,8 +29,6 @@ public final class SshUtil {
     private static final String ENV_LC_ALL = "LC_ALL";
     private static final String ENV_LC_CTYPE = "LC_CTYPE";
     private static final String ENV_LANG = "LANG";
-
-    private static final Pattern LC_TYPE_PATTERN = Pattern.compile("(?:\\p{Alpha}{2}_\\p{Alpha}{2}\\.)?([^@]+)(?:@.*)?");
 
     private static final EnumMap<Signal, Terminal.Signal> CHANNEL_TO_TERMINAL_SIGNAL_MAP = new EnumMap<>(Signal.class);
     private static final EnumMap<Terminal.Signal, Signal> TERMINAL_TO_CHANNEL_SIGNAL_MAP = new EnumMap<>(Terminal.Signal.class);
