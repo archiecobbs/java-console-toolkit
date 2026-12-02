@@ -264,7 +264,7 @@ public class SimpleShell extends SimpleCommandSupport implements Shell {
                     }
                     if (parseResult instanceof ParseResult.Error errorResult) {
                         this.getErrorStream().println(String.format("%s: %s", "Error", errorResult.errorMessage()));
-                        continue;
+                        continue mainLoop;
                     }
                     throw new RuntimeException("internal error");
                 }
