@@ -285,7 +285,7 @@ public class SimpleShell extends SimpleCommandSupport implements Shell {
                     this.reader.getTerminal().flush();          // push out the "^C" that the terminal inserts
                     this.getOutputStream().println();
                 } catch (Exception e) {
-                    e.printStackTrace(out);
+                    e.printStackTrace(this.getErrorStream());
                 }
             }
         }

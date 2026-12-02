@@ -103,7 +103,7 @@ public class HelpCommand extends AbstractSimpleCommand {
               .findFirst()
               .orElse(null);
             if (command == null) {
-                out.println(String.format("%s: command not found", commandName));
+                session.getErrorStream().println(String.format("%s: command not found", commandName));
                 return 1;
             }
 
