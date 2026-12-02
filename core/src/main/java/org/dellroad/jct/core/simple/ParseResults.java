@@ -40,7 +40,7 @@ public final class ParseResults {
 
     public record Error(int offset, String errorMessage) implements ParseResult.Error {
         public Error {
-            if (offset <= 0)
+            if (offset < 0)
                 throw new IllegalArgumentException("negative offset");
             if (errorMessage == null)
                 throw new IllegalArgumentException("null errorMessage");
