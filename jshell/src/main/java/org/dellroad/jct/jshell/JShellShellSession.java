@@ -142,11 +142,13 @@ public class JShellShellSession extends AbstractShellSession {
             if (windowSize != null) {
                 final int cols = windowSize.getColumns();
                 final int rows = windowSize.getRows();
-                try {
-                    // builder.windowSize(cols, rows);
-                    JavaShellToolBuilder.class.getMethod("windowSize", Integer.TYPE, Integer.TYPE).invoke(builder, cols, rows);
-                } catch (ReflectiveOperationException e) {
-                    throw new RuntimeException("unexpected error: " + e.getCause(), e);
+                if (rows > 0 && cols > 0) {
+                    try {
+                        // builder.windowSize(cols, rows);
+                        JavaShellToolBuilder.class.getMethod("windowSize", Integer.TYPE, Integer.TYPE).invoke(builder, cols, rows);
+                    } catch (ReflectiveOperationException e) {
+                        throw new RuntimeException("unexpected error: " + e.getCause(), e);
+                    }
                 }
             }
         }
