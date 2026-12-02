@@ -133,8 +133,7 @@ public class DemoMain {
 
             // Sanity check
             if (ssh) {
-                System.err.println(String.format(
-                  "%s: SSH server is not compatible with direct command execution", this.getName(), params.getFirst()));
+                System.err.println(String.format("%s: SSH server is not compatible with direct command execution", this.getName()));
                 return 1;
             }
 
