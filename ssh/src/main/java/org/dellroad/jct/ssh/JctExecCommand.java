@@ -36,7 +36,7 @@ public class JctExecCommand extends AbstractCommand<Exec, ExecSession> {
         final PrintStream pout = CrNlPrintStream.of(this.out, this.charset);
         final PrintStream perr = CrNlPrintStream.of(this.err, this.charset);
 
-        // Execute command
+        // Create the exec session; this may fail and return null, in which case an error should already be reported
         return this.factory.newExecSession(new SimpleExecRequest(this.in, pout, perr, this.env.getEnv(), this.command));
     }
 
