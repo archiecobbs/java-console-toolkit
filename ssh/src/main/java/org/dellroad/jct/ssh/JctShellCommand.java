@@ -106,6 +106,7 @@ public class JctShellCommand extends AbstractCommand<Shell, ShellSession> {
             } catch (IOException e) {
                 // ignore
             }
+            this.terminal = null;
         }
     }
 }
