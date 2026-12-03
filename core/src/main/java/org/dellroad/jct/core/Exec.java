@@ -17,7 +17,7 @@ public interface Exec {
      *
      * <p>
      * If this method fails and returns null, it should write an appropriate error message
-     * {@code request.}{@link ExecRequest#getErrorStream getErrorStream()} before returning.
+     * to {@code request.}{@link ExecRequest#getErrorStream getErrorStream()} before returning.
      *
      * @param request command request
      * @return non-interactive session, or null on failure
