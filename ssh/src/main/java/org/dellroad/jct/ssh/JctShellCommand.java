@@ -7,6 +7,7 @@ package org.dellroad.jct.ssh;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.function.Consumer;
 
 import org.apache.sshd.common.channel.Channel;
 import org.apache.sshd.server.Environment;
@@ -76,8 +77,7 @@ public class JctShellCommand extends AbstractCommand<Shell, ShellSession> {
 //        this.log.debug("rec'd channel signal {}", signal.name());
         switch (signal) {
         case WINCH:
-            if (this.terminal != null)
-                SshUtil.updateSize(this.terminal, this.env);
+            this.withTerminal(t -> SshUtil.updateSize(t, this.env));
             break;
         default:
             break;
@@ -98,14 +98,23 @@ public class JctShellCommand extends AbstractCommand<Shell, ShellSession> {
     }
 
     protected void closeTerminal() {
-        if (this.terminal != null) {
-            this.terminal.flush();
+        this.withTerminal(t -> {
+            t.flush();
             try {
-                this.terminal.close();
+                t.close();
             } catch (IOException e) {
                 // ignore
             }
-            this.terminal = null;
+        });
+        this.terminal = null;
+    }
+
+    private boolean withTerminal(Consumer<? super Terminal> action) {
+        final Terminal snapshot = this.terminal;
+        if (snapshot != null) {
+            action.accept(snapshot);
+            return true;
         }
+        return false;
     }
 }
