@@ -223,19 +223,21 @@ public class DemoMain {
         }
 
         // Create shell session
-        final ShellSession shellSession;
+        ShellSession shellSession = null;
         try {
             shellSession = shell.newShellSession(new SimpleShellRequest(terminal, Collections.emptyList(), System.getenv()));
         } catch (IOException e) {
             System.err.println(String.format("%s: error creating %s session: %s", this.getName(), "shell", e));
+        }
+        if (shellSession != null)
+            shellSessionRef.set(shellSession);
+        else {
             try {
                 terminal.close();
             } catch (IOException e2) {
                 // ignore
             }
-            return null;
         }
-        shellSessionRef.set(shellSession);
         return shellSession;
     }
 
