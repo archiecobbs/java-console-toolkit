@@ -127,48 +127,46 @@ public class DemoMain {
         exec.getCommandBundles().addAll(this.commandBundles);
         shell.getCommandBundles().addAll(this.commandBundles);
 
-        // Interactive shell or execute command directly?
-        final ConsoleSession<?, ?> session;
+        // Create SSH server (optional)
         SimpleConsoleSshServer sshServer = null;
-        if (!params.isEmpty()) {
-
-            // Sanity check
-            if (ssh) {
+        if (ssh) {
+            if (!params.isEmpty()) {
                 System.err.println(String.format("%s: SSH server is not compatible with direct command execution", this.getName()));
                 return 1;
             }
-
-            // Create exec session
-            session = this.createExecSession(exec, params);
-        } else {
-
-            // Start SSH server
-            if (ssh) {
-                sshServer = SimpleConsoleSshServer.builder()
-                  .exec(exec)
-                  .shell(shell)
-                  .hostKey(sshHostKeyFile.toPath())
-                  .authorizedKeys(sshAuthKeysFile.toPath())
-                  .listenPort(sshListenPort)
-                  .loopbackOnly(true)
-                  .build();
-                try {
-                    sshServer.start();
-                } catch (IOException e) {
-                    System.err.println(String.format("%s: error starting SSH server", this.getName()));
-                    e.printStackTrace(System.err);
-                    sshServer.close();
-                    return 1;
-                }
-                System.err.println(String.format("%s: started SSH server on port %d", this.getName(), sshListenPort));
+            sshServer = SimpleConsoleSshServer.builder()
+              .exec(exec)
+              .shell(shell)
+              .hostKey(sshHostKeyFile.toPath())
+              .authorizedKeys(sshAuthKeysFile.toPath())
+              .listenPort(sshListenPort)
+              .loopbackOnly(true)
+              .build();
+            try {
+                sshServer.start();
+            } catch (IOException e) {
+                System.err.println(String.format("%s: error starting SSH server", this.getName()));
+                e.printStackTrace(System.err);
+                sshServer.close();
+                return 1;
             }
-
-            // Start console, or else just sleep
-            session = console ?
-              this.createShellSession(shell) :
-              this.createExecSession(exec, Arrays.asList("sleep", "99999999"));
+            System.err.println(String.format("%s: started SSH server on port %d", this.getName(), sshListenPort));
         }
         try {
+
+            // Interactive shell or execute command directly?
+            final ConsoleSession<?, ?> session;
+            if (!params.isEmpty()) {
+
+                // Create exec session
+                session = this.createExecSession(exec, params);
+            } else {
+
+                // Start console, or else just sleep
+                session = console ?
+                  this.createShellSession(shell) :
+                  this.createExecSession(exec, Arrays.asList("sleep", "99999999"));
+            }
 
             // Check for session creation failure
             if (session == null)
@@ -227,10 +225,14 @@ public class DemoMain {
         // Create shell session
         final ShellSession shellSession;
         try {
-            shellSession = shell.newShellSession(
-              new SimpleShellRequest(terminal, Collections.emptyList(), System.getenv()));
+            shellSession = shell.newShellSession(new SimpleShellRequest(terminal, Collections.emptyList(), System.getenv()));
         } catch (IOException e) {
             System.err.println(String.format("%s: error creating %s session: %s", this.getName(), "shell", e));
+            try {
+                terminal.close();
+            } catch (IOException e2) {
+                // ignore
+            }
             return null;
         }
         shellSessionRef.set(shellSession);
