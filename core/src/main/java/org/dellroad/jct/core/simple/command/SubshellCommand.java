@@ -64,6 +64,8 @@ public class SubshellCommand extends AbstractSimpleCommand {
             session.getErrorStream().println(String.format("Error: %s", e));
             return 1;
         }
+        if (subSession == null)
+            return 1;
 
         // Execute subshell
         return this.executeSubshell(subSession);
@@ -89,8 +91,12 @@ public class SubshellCommand extends AbstractSimpleCommand {
     /**
      * Create the subshell session.
      *
+     * <p>
+     * If this method fails and returns null, it should write an appropriate error message
+     * to {@code request.}{@link ShellRequest#getTerminal getTerminal()} before returning.
+     *
      * @param request subshell session request
-     * @return subshell session
+     * @return subshell session, or null if an error occurs
      * @throws IOException if an I/O error occurs
      * @throws IllegalArgumentException if {@code request} is null
      */
