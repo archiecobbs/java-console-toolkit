@@ -16,8 +16,8 @@ public interface Exec {
      * Create a new non-interactive console session in which to execute a single command.
      *
      * <p>
-     * If the request fails, this method should return null and write an error message to
-     * {@code request.}{@link ExecRequest#getErrorStream getErrorStream()}.
+     * If this method fails and returns null, it should write an appropriate error message
+     * {@code request.}{@link ExecRequest#getErrorStream getErrorStream()} before returning.
      *
      * @param request command request
      * @return non-interactive session, or null on failure

@@ -17,8 +17,8 @@ public interface Shell {
      * Create a new interactive shell session.
      *
      * <p>
-     * If the request fails, this method should return null and write an error message to
-     * {@code request.}{@link ShellRequest#getTerminal getTerminal()}.
+     * If this method fails and returns null, it should write an appropriate error message
+     * to {@code request.}{@link ShellRequest#getTerminal getTerminal()} before returning.
      *
      * @param request interactive shell request
      * @return interactive session, or null on failure

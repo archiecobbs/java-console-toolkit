@@ -170,8 +170,8 @@ abstract class AbstractCommand<F, S extends ConsoleSession<?, ?>> implements Com
      * Attempt to create a {@link ConsoleSession} that will implement this command.
      *
      * <p>
-     * If session creation fails (due to other than an I/O error) then this method should
-     * report the error to the error stream and return null.
+     * If this method fails and returns null, it should write an appropriate error message
+     * to the error stream before returning.
      *
      * @return newly created session, or null if session creation failed
      * @throws IOException if an I/O error occurs
