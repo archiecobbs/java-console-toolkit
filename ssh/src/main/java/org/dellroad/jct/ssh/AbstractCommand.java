@@ -42,8 +42,6 @@ abstract class AbstractCommand<F, S extends ConsoleSession<?, ?>> implements Com
     protected Locale locale;
     protected volatile S session;
 
-    private volatile boolean setupFailed;
-
 // Constructors
 
     protected AbstractCommand(F factory, ChannelSession channel) {
@@ -92,8 +90,7 @@ abstract class AbstractCommand<F, S extends ConsoleSession<?, ?>> implements Com
         this.locale = SshUtil.inferLocale(this.env).orElseGet(Locale::getDefault);
 
         // Create the command session
-        if ((this.session = this.createSession()) == null)
-            this.setupFailed = true;
+        this.session = this.createSession();            // this could be null
 
         // Catch signals coming in from the SSH client
         this.env.addSignalListener(this::handleChannelSignal);
@@ -139,7 +136,7 @@ abstract class AbstractCommand<F, S extends ConsoleSession<?, ?>> implements Com
     }
 
     protected int executeSession() throws InterruptedException {
-        return this.setupFailed ? -1 : this.session.execute();
+        return this.session != null ? this.session.execute() : -1;
     }
 
     protected Thread createSessionThread(Runnable action) {
