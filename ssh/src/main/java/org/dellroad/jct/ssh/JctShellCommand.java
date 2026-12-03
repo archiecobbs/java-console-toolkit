@@ -48,7 +48,7 @@ public class JctShellCommand extends AbstractCommand<Shell, ShellSession> {
         if (term != null)
             builder = builder.type(term);
         this.terminal = builder.build();
-        boolean success = false;
+        ShellSession newSession = null;
         try {
 
             // Configure it
@@ -60,13 +60,12 @@ public class JctShellCommand extends AbstractCommand<Shell, ShellSession> {
 
             // Create shell session
             final SimpleShellRequest request = new SimpleShellRequest(this.terminal, Collections.emptyList(), this.env.getEnv());
-            final ShellSession newSession = this.factory.newShellSession(request);
+            newSession = this.factory.newShellSession(request);
 
             // Return shell session (or null if session creation failed, in which case an error should already be reported)
-            success = newSession != null;
             return newSession;
         } finally {
-            if (!success)
+            if (newSession == null)
                 this.closeTerminal();
         }
     }
